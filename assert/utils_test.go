@@ -3524,6 +3524,56 @@ func TestFormatRangeError(t *testing.T) {
 			t.Errorf("Expected message:\n%s\n\nGot:\n%s", expected, result)
 		}
 	})
+
+	t.Run("distance does not overflow signed integer types", func(t *testing.T) {
+		t.Parallel()
+		tests := []struct {
+			name     string
+			result   string
+			distance string
+		}{
+			{
+				name:     "int8 above",
+				result:   formatRangeError(int8(127), int8(-128), int8(-1)),
+				distance: "Distance : 128 above maximum (127 > -1)",
+			},
+			{
+				name:     "int8 below",
+				result:   formatRangeError(int8(-128), int8(1), int8(127)),
+				distance: "Distance : 129 below minimum (-128 < 1)",
+			},
+			{
+				name:     "int64 above",
+				result:   formatRangeError(int64(math.MaxInt64), int64(math.MinInt64), int64(-1)),
+				distance: "Distance : 9223372036854775808 above maximum",
+			},
+			{
+				name:     "int64 below full span",
+				result:   formatRangeError(int64(math.MinInt64), int64(math.MaxInt64), int64(math.MaxInt64)),
+				distance: "Distance : 18446744073709551615 below minimum",
+			},
+			{
+				name:     "uint64 above full span",
+				result:   formatRangeError(uint64(math.MaxUint64), uint64(0), uint64(0)),
+				distance: "Distance : 18446744073709551615 above maximum",
+			},
+		}
+
+		for _, tt := range tests {
+			if !strings.Contains(tt.result, tt.distance) {
+				t.Errorf("%s: expected message to contain %q, got:\n%s", tt.name, tt.distance, tt.result)
+			}
+		}
+	})
+
+	t.Run("distance keeps named type formatting", func(t *testing.T) {
+		t.Parallel()
+		result := formatRangeError(2500*time.Millisecond, time.Second, 2*time.Second)
+		want := "Distance : 500ms above maximum (2.5s > 2s)"
+		if !strings.Contains(result, want) {
+			t.Errorf("Expected message to contain %q, got:\n%s", want, result)
+		}
+	})
 }
 
 // === Tests for formatNotPanicError ===
