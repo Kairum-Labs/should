@@ -507,6 +507,13 @@ func BeInRange[T Ordered](t testing.TB, actual T, minValue T, maxValue T, opts .
 	t.Helper()
 	cfg := processOptions(opts...)
 
+	// x != x is only true for NaN, so this is a no-op for integer types.
+	if actual != actual || minValue != minValue || maxValue != maxValue {
+		failWithOptions(t, cfg, "Invalid input: actual=%v, minValue=%v, maxValue=%v (NaN detected)",
+			actual, minValue, maxValue)
+		return
+	}
+
 	if minValue > maxValue {
 		failWithOptions(t, cfg, "BeInRange: invalid range — minValue (%v) must be less than or equal to maxValue (%v)",
 			minValue, maxValue)

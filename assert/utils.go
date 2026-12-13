@@ -2489,7 +2489,12 @@ func formatRangeError[T Ordered](actual, minValue, maxValue T) string {
 // formatting (e.g. time.Duration prints as "500ms"). For signed integers the
 // true difference can exceed T's maximum and wrap to a negative value; in that
 // case it is recomputed in uint64, which always holds the gap between two
-// values of any integer type in Ordered.
+// values of any integer type in Ordered. Negative operands are fine: the
+// conversion sign-extends and the subtraction is modulo 2^64, so the result is
+// exact (uint64(int8(127)) - uint64(int8(-1)) == 128).
+//
+// Floats never reach the uint64 conversion: for hi > lo, IEEE 754 subtraction
+// is always > 0 (or +Inf on overflow), and NaN is returned as-is.
 func rangeDistance[T Ordered](hi, lo T) any {
 	diff := hi - lo
 	if diff >= 0 || diff != diff { // diff != diff keeps NaN as-is
