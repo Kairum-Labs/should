@@ -82,13 +82,10 @@ func WithFailFast() Option {
 	return assert.WithFailFast()
 }
 
-// WithIgnoreTimezone returns an option that makes time comparisons ignore timezone/location differences.
+// WithIgnoreTimezone has no effect: [BeSameTime] always compares instants
+// regardless of their timezone/location.
 //
-// Currently, this option is only supported by [BeSameTime].
-//
-// Example:
-//
-//	should.BeSameTime(t, actual, expected, should.WithIgnoreTimezone())
+// Deprecated: BeSameTime always compares instants regardless of timezone.
 func WithIgnoreTimezone() Option {
 	return assert.WithIgnoreTimezone()
 }
@@ -710,24 +707,17 @@ func HaveLength(t testing.TB, actual any, expected int, opts ...Option) {
 
 // BeSameTime reports a test failure if two [time.Time] values do not represent the same time.
 //
-// By default, the comparison is timezone-sensitive and nanosecond-precise. You can customize
-// the behavior with functional options:
+// The comparison uses [time.Time.Equal]: it checks whether both values represent the same
+// instant, with nanosecond precision, regardless of their timezone/location. For example,
+// 14:30 UTC and 09:30 EST on the same day are the same time.
 //
-// - [WithIgnoreTimezone] compares the instants regardless of the timezone/location
-//
-// - [WithTruncate] truncates both times to the specified precision before comparison
+// Use [WithTruncate] to truncate both times to the specified precision before comparison.
 //
 // Example:
 //
 //	should.BeSameTime(t, time1, time2)
 //
-//	should.BeSameTime(
-//	    t,
-//	    actual,
-//	    expected,
-//	    should.WithIgnoreTimezone(),
-//	    should.WithTruncate(time.Second),
-//	)
+//	should.BeSameTime(t, actual, expected, should.WithTruncate(time.Second))
 func BeSameTime(t testing.TB, actual, expected time.Time, opts ...Option) {
 	t.Helper()
 	assert.BeSameTime(t, actual, expected, opts...)

@@ -35,6 +35,7 @@ type Config = config
 
 // timeOptions stores configuration for time comparisons.
 type timeOptions struct {
+	// Deprecated: BeSameTime always compares instants regardless of timezone.
 	IgnoreTimezone bool
 	TruncateUnit   time.Duration
 }
@@ -57,7 +58,7 @@ type deprecatedStackTrace struct{}
 // failFast is a boolean flag for stopping the test on assertion failure.
 type failFast bool
 
-// ignoreTimezone configures time comparisons to ignore timezone/location differences
+// ignoreTimezone preserves compatibility with WithIgnoreTimezone.
 type ignoreTimezone bool
 
 // truncateDuration configures time comparisons to truncate both values before comparing
@@ -138,9 +139,10 @@ func WithFailFast() Option {
 	return failFast(true)
 }
 
-// WithIgnoreTimezone creates an option for ignoring timezone when comparing times in [BeSameTime].
-// When enabled, comparisons use calendar components (year, month, day, hour, minute, second[, ns])
-// and do not consider the Location/offset.
+// WithIgnoreTimezone has no effect: [BeSameTime] always compares instants
+// regardless of their timezone/location.
+//
+// Deprecated: BeSameTime always compares instants regardless of timezone.
 func WithIgnoreTimezone() Option {
 	return ignoreTimezone(true)
 }
