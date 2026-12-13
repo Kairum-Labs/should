@@ -17,7 +17,7 @@
 - **Detailed Error Messages**: Get comprehensive, contextual error information for every assertion type.
 - **Smart String Handling**: Automatic multiline formatting for long strings and truncation with context.
 - **Numeric Comparisons**: Detailed difference calculations with helpful hints for numeric assertions.
-- **Time Comparisons**: Compare times with options to ignore timezone and/or nanoseconds with clear diffs.
+- **Time Comparisons**: Compare instants across timezones, optionally truncated to a precision, with clear diffs.
 - **Empty/Non-Empty Checks**: Rich context about collection types, sizes, and content.
 - **String Similarity**: When a string assertion fails, `Should` suggests similar strings from your collection to help you spot typos.
 - **Type-Safe**: Uses Go generics for type safety while maintaining a clean API.
@@ -61,7 +61,6 @@ func TestBasicAssertions(t *testing.T) {
 
 	// Time comparisons
 	should.BeSameTime(t, t1, t2)
-	should.BeSameTime(t, t1, t2, should.WithIgnoreTimezone())
 	should.BeSameTime(t, t1, t2, should.WithTruncate(time.Second))
 
 	// Numeric comparisons with custom messages
@@ -578,10 +577,7 @@ should.BeSameTime(t, actual, expected)
 should.BeSameTime(t, actual, expected, should.WithMessage("Expected times to match but they differ"))
 
 // With options
-should.BeSameTime(t, actual, expected,
-    should.WithIgnoreTimezone(),
-    should.WithTruncate(time.Second),
-)
+should.BeSameTime(t, actual, expected, should.WithTruncate(time.Second))
 
 time1 := time.Date(2024, 1, 15, 14, 30, 0, 0, time.UTC)
 time2 := time.Date(2024, 1, 15, 14, 30, 2, 500000000, time.UTC)
@@ -596,10 +592,10 @@ should.BeSameTime(t, time2, time1)
 // Expected: 2024-01-15 14:30:02.5 UTC
 // Actual  : 2024-01-15 14:30:00 UTC (2.5s earlier)
 
-// Ignore timezone differences
+// Same instant in different timezones
 utc := time.Date(2024, 1, 15, 14, 30, 0, 0, time.UTC)
 est := time.Date(2024, 1, 15, 9, 30, 0, 0, time.FixedZone("EST", -5*3600))
-should.BeSameTime(t, utc, est, should.WithIgnoreTimezone()) // Pass
+should.BeSameTime(t, utc, est) // Pass
 ```
 
 ### Sorted Check
@@ -740,7 +736,7 @@ should.NotContainValue(t, userRoles, 3)
 - `NotBeEqual(t, actual, unexpected)` - Ensure two values are not equal
 - `BeNil(t, actual)` / `NotBeNil(t, actual)` - Nil pointer checks
 - `BeOfType(t, actual, expected)` - Checks if a value is of a specific type
-- `BeSameTime(t, actual, expected, options...)` - Compare times with optional timezone/nanosecond ignoring
+- `BeSameTime(t, actual, expected, options...)` - Compare time instants with optional truncation
 - `HaveLength(t, collection, length)` - Checks if a collection has a specific length
 
 ### Empty/Non-Empty Checks
@@ -841,16 +837,17 @@ should.NotBeNil(t, user, should.WithFailFast())
 
 #### Time comparisons with options
 
-These options customize time comparisons for `BeSameTime`.
+`BeSameTime` compares instants, so the same moment represented in different timezones always passes. This option customizes the precision:
 
-- `should.WithIgnoreTimezone()`: compares instants regardless of timezone/location
 - `should.WithTruncate(unit)`: truncates both times to specified precision before comparison
 
+`should.WithIgnoreTimezone()` is deprecated and has no effect.
+
 ```go
-// Ignore timezone while comparing the same instant represented in different locations
+// Same instant represented in different locations
 t1 := time.Date(2024, 1, 15, 14, 30, 0, 0, time.UTC)
 t2 := time.Date(2024, 1, 15, 16, 30, 0, 0, time.FixedZone("UTC+2", 2*3600))
-should.BeSameTime(t, t1, t2, should.WithIgnoreTimezone())
+should.BeSameTime(t, t1, t2)
 
 // Ignore nanoseconds precision
 t1 = time.Date(2024, 1, 15, 14, 30, 0, 123456789, time.UTC)
